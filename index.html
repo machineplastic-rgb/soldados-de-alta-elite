@@ -34,7 +34,7 @@ body.touch #knob{display:block}
 <script src="bruto.js"></script>
 <script src="zonas.js"></script>
 <script>
-const VERSION='demo técnica v22';
+const VERSION='demo técnica v23';
 // ---------- sprites ----------
 const NAMES=Object.keys(SPR),IMG={};let loaded=0;
 NAMES.forEach(n=>{const i=new Image();i.onload=()=>{loaded++};i.src='img/spr/'+n+'.webp';IMG[n]=i});
@@ -109,7 +109,7 @@ let AI=0,Z=ZONAS[0],GW=Z.w,GEND=Z.exit,TERR=Z.terr,SURF=[];
 function ly(pts,x){if(x<pts[0][0]||x>pts[pts.length-1][0])return null;for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const a=pts[i-1],b=pts[i],t=(x-a[0])/(b[0]-a[0]||1);return a[1]+(b[1]-a[1])*t}return pts[pts.length-1][1]}
 function gY(x){if(x<=TERR[0][0])return TERR[0][1];for(let i=1;i<TERR.length;i++)if(x<=TERR[i][0]){const a=TERR[i-1],b=TERR[i],t=(x-a[0])/(b[0]-a[0]||1);return a[1]+(b[1]-a[1])*t}return TERR[TERR.length-1][1]}
 const FLOOR=gY(80);
-const ZIMG={},ZC={};['b1','b2','b3','b4','copas','aldea','aldeaf','boca','cueva','repisa0','repisa1','repisa2'].forEach(n=>{const i=new Image();i.src='img/zonas/'+n+(n[0]==='r'?'.webp':'.jpg');ZIMG[n]=i});
+const ZIMG={},ZC={};['b1','b2','b3','b4','copas','aldea','aldeaf','boca','base1','base2','cueva','repisa0','repisa1','repisa2'].forEach(n=>{const i=new Image();i.src='img/zonas/'+n+(n[0]==='r'?'.webp':'.jpg');ZIMG[n]=i});
 const PLAT=[];
 const TARGETS=[];
 // luciérnagas (partículas del motor)
@@ -119,13 +119,14 @@ const tcv=document.createElement('canvas'),tcx=tcv.getContext('2d'),ecv=document
 const P={x:80,y:FLOOR,vx:0,vy:0,dir:1,on:true,crouch:0,fire:0,flash:0,dash:0,dashCd:0,canDash:1,hp:5,inv:0,hurt:0,dead:0,win:0,t:0,stepT:0,coyote:0,state:'idle',fcount:0,plasma:10,reserve:10,reload:0};
 const BU=[],PART=[],GHO=[],GR=[],EXP=[];let ghT=0;   // GR = granadas de plasma (disparo agachado), EXP = explosioneslet ghT=0;
 // ---------- enemigo local: Ocula (solo en casa; la carpeta local\ no se sube a git) ----------
-const OC=window.OCULA||window.VIGIA,EN=[],ENIMG={},ENIMG2={};      // en casa sale Ocula (local); en la web pública, el Vigía original
+const OC=window.OCULA||window.VIGIA,EN=[],ENIMG={},ENIMG2={},ENIMG3={};      // en casa sale Ocula (local); en la web pública, el Vigía original
 const ENS=1.3;[window.OCULA,window.VIGIA].forEach(T=>{if(T){T.sc*=ENS;T.h*=ENS}});   // enemigos algo más grandes (v20, con PS=2.2)
-const ET=e=>(e.beige&&window.VIGIA)?window.VIGIA:OC;                    // tipo de cada enemigo: los beige siempre son el Vigía repintado
+const GIG=window.VIGIA?Object.assign({},window.VIGIA,{sc:window.VIGIA.sc*2,h:window.VIGIA.h*2}):null;      // gigante: Vigía al doble y en granate
+const ET=e=>(e.big&&GIG)?GIG:((e.beige&&window.VIGIA)?window.VIGIA:OC);                    // tipo de cada enemigo: los beige siempre son el Vigía repintado
 if(OC){Object.keys(OC.fr).forEach(n=>{const i=new Image();i.src=OC.base+n+'.webp';ENIMG[n]=i});
- if(window.VIGIA)Object.keys(window.VIGIA.fr).forEach(n=>{const i=new Image();i.src='img/vigia2/'+n+'.webp';ENIMG2[n]=i});
+ if(window.VIGIA)Object.keys(window.VIGIA.fr).forEach(n=>{const i=new Image();i.src='img/vigia2/'+n+'.webp';ENIMG2[n]=i;const g=new Image();g.src='img/vigia3/'+n+'.webp';ENIMG3[n]=g});
 }
-function mkEnemy(d){const x=d.x,fijo=d.x0!==undefined;return {x,y:fijo?d.y:gY(x),sx:x,x0:fijo?d.x0+24:30,x1:fijo?d.x1-24:GW-30,fijo,dir:-1,hp:d.beige?6:8,beige:d.beige,mode:'walk',mt:0,t:Math.random()*5,open:2+Math.random()*1.5,hit:0,fade:1}}
+function mkEnemy(d){const x=d.x,fijo=d.x0!==undefined;return {x,y:fijo?d.y:gY(x),sx:x,x0:fijo?d.x0+24:30,x1:fijo?d.x1-24:GW-30,fijo,dir:-1,hp:d.big?28:(d.beige?6:8),beige:d.beige,big:d.big?1:0,mode:'walk',mt:0,t:Math.random()*5,open:2+Math.random()*1.5,hit:0,fade:1}}
 const OC_FPS=7,OC_SPD=34;
 function enFrame(e){switch(e.mode){case 'walk':return 'ow'+(Math.floor(e.t*OC_FPS)%8);case 'closing':return e.mt<.12?'es1':'es2';case 'closed':return 'es2';case 'opening':return e.mt<.12?'es3':'es0';case 'wind':return 'es4';case 'strike':return 'es5';case 'recover':return 'es0';case 'hurt':return 'es6';case 'dead':return 'es7'}return 'es0'}
 const enOpen=e=>!(e.mode==='closing'&&e.mt>=.12)&&e.mode!=='closed'&&e.mode!=='hurt'&&e.mode!=='dead';     // solo es vulnerable con el ojo abierto
@@ -136,22 +137,22 @@ function enemyStep(dt){
    const ve=ad<340&&Math.abs(P.y-e.y)<130&&!P.dead;     // solo persigue si estás a su altura
    if(ve){e.dir=dx>0?1:-1}else{if(e.x>e.sx+110)e.dir=-1;else if(e.x<e.sx-110)e.dir=1}
    e.x+=e.dir*OC_SPD*(ve?1.3:.8)*dt;e.x=Math.max(e.x0,Math.min(e.x1,e.x));if(!e.fijo)e.y=gY(e.x);e.open-=dt;
-   if(ad<70&&Math.abs(P.y-e.y)<40&&!P.dead&&e.mt>.5){e.mode='wind';e.mt=0}else if(e.open<=0){e.mode='closing';e.mt=0}
+   if(ad<(e.big?130:70)&&Math.abs(P.y-e.y)<40&&!P.dead&&e.mt>.5){e.mode='wind';e.mt=0}else if(e.open<=0){e.mode='closing';e.mt=0}
   }else if(e.mode==='closing'){if(e.mt>.26){e.mode='closed';e.mt=0}}
   else if(e.mode==='closed'){if(e.mt>1.5){e.mode='opening';e.mt=0}}
   else if(e.mode==='opening'){if(e.mt>.26){e.mode='walk';e.mt=0;e.open=2.2+Math.random()*1.6}}
   else if(e.mode==='wind'){if(e.mt>.35){e.mode='strike';e.mt=0}}
-  else if(e.mode==='strike'){const reach=e.mt<.2?115:0;
-   if(reach&&Math.abs(P.x-(e.x+e.dir*reach*.5))<reach*.5+10*PS&&P.y>e.y-70&&P.y<e.y+12&&P.inv<=0&&!P.dead)hurtMe();
+  else if(e.mode==='strike'){const reach=e.mt<.2?(e.big?200:115):0;
+   if(reach&&Math.abs(P.x-(e.x+e.dir*reach*.5))<reach*.5+10*PS&&P.y>e.y-(e.big?130:70)&&P.y<e.y+12&&P.inv<=0&&!P.dead)hurtMe();
    if(e.mt>.22){e.mode='recover';e.mt=0}}
   else if(e.mode==='recover'){if(e.mt>.55){e.mode='walk';e.mt=0}}
   else if(e.mode==='hurt'){if(e.mt>.3){e.mode='closing';e.mt=0}}
-  if(!P.dead&&P.inv<=0&&ad<24&&Math.abs(P.y-e.y)<36&&e.mode!=='dead')hurtMe()});
+  if(!P.dead&&P.inv<=0&&ad<(e.big?46:24)&&Math.abs(P.y-e.y)<36&&e.mode!=='dead')hurtMe()});
  for(let i=BU.length-1;i>=0;i--){const b=BU[i];
   for(const e of EN){if(e.mode==='dead')continue;
-   if(!(Math.abs(b.x-e.x)<(e.mode==='strike'?36:20)&&b.y>e.y-ET(e).h&&b.y<e.y+4))continue;
+   if(!(Math.abs(b.x-e.x)<(e.mode==='strike'?36:20)*(e.big?2:1)&&b.y>e.y-ET(e).h&&b.y<e.y+4))continue;
    BU.splice(i,1);
-   if(enOpen(e)){const head=b.y<e.y-ET(e).h*.55;e.hp-=head?2:1;e.hit=.12;noise(.1,.3,900);if(e.hp<=0){e.mode='dead';e.mt=0;SFX.die()}else{e.mode='hurt';e.mt=0}}
+   if(enOpen(e)){const head=b.y<e.y-ET(e).h*.55;e.hp-=head?2:1;e.hit=.12;noise(.1,.3,900);if(e.hp<=0){e.mode='dead';e.mt=0;SFX.die()}else if(!e.big){e.mode='hurt';e.mt=0}}      // al gigante los disparos no le frenan
    else tone(1700,900,.06,'square',.12);      // rebota: tiene el ojo cerrado
    break}}
 }
@@ -218,9 +219,9 @@ function bossBlock(){const b=BOSS;if(!bossAlive())return;     // sólido: más a
 const HUDI={};['medkit','shield','heart','heart0','skull','bolt'].forEach(n=>{const i=new Image();i.src='img/hud/'+n+'.webp';HUDI[n]=i});
 const ITEMS=[],FXP=[],MEDALS=new Set();      // MEDALS = medallas ya cogidas (no se pierden al morir)
 const MEDTOT=ZONAS.reduce((n,z)=>n+z.items.filter(i=>i.type==='medal').length,0);
-let TR=null,FIN=0,cartel=0,camY=0;
+let TR=null,FIN=0,cartel=0,camY=0,aviso='',baseVista=0;
 function loadZone(i,pos){
- AI=i;Z=ZONAS[i];GW=Z.w;GEND=Z.exit;TERR=Z.terr;
+ AI=i;Z=ZONAS[i];aviso=Z.name;baseVista=0;GW=Z.w;GEND=Z.exit;TERR=Z.terr;
  SURF=[{pts:TERR,one:false}].concat(Z.plats.map(p=>({pts:p,one:true})));
  [BU,PART,GHO,GR,EXP,SPK,FXP].forEach(a=>a.length=0);chgSndStop();
  EN.length=0;if(OC&&!/sinenemigos/.test(location.search))Z.enemies.forEach(d=>EN.push(mkEnemy(d)));
@@ -233,6 +234,7 @@ function loadZone(i,pos){
  cam=Math.max(0,Math.min(GW-VW,P.x-VW/2));camY=Math.max(0,Math.min(Z.h-GH,P.y-250));cartel=3}
 function zoneStep(dt){
  cartel=Math.max(0,cartel-dt);
+ if(Z.base&&!baseVista&&P.x>Z.base[0]){baseVista=1;aviso='BASE ABANDONADA';cartel=3}
  if(TR){TR.t+=dt;if(!TR.done&&TR.t>=.7){TR.done=1;loadZone(TR.to)}if(TR.t>=1.4)TR=null;return}
  if(!P.dead&&!FIN&&P.x>=GEND-1&&!bossAlive()){
   if(AI<ZONAS.length-1){TR={t:0,to:AI+1};tone(300,90,.6,'sine',.2)}
@@ -307,7 +309,7 @@ function step(dt){
  // granadas de plasma: arco, rebote en el suelo, explotan al tocar enemigo, al 2º rebote o a los 2 s
  for(let i=GR.length-1;i>=0;i--){const g=GR[i];if(!g.f)g.vy+=1100*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.l-=dt;let boom=g.l<=0;
   const gy=gY(g.x);if(g.f){if(g.y>=gy-3)boom=true}else if(g.vy>0&&g.y>=gy){g.y=gy;g.vy=-g.vy*.4;g.vx*=.6;g.b++;noise(.05,.15,1500);if(g.b>=2)boom=true}
-  if(!boom&&OC)for(const e of EN)if(e.mode!=='dead'&&Math.abs(g.x-e.x)<28&&g.y>e.y-ET(e).h&&g.y<e.y+6){boom=true;break}
+  if(!boom&&OC)for(const e of EN)if(e.mode!=='dead'&&Math.abs(g.x-e.x)<(e.big?56:28)&&g.y>e.y-ET(e).h&&g.y<e.y+6){boom=true;break}
   if(!boom&&bossAlive()&&g.x>BOSS.x-BHL-8&&g.x<BOSS.x+BHR&&g.y>BOSS.y-BO.h&&g.y<BOSS.y+6)boom=true;
   if(!boom)for(const t of TARGETS)if(t.hp>0&&Math.abs(g.x-t.x)<18&&g.y>t.y-8&&g.y<t.y+40){boom=true;break}
   if(boom){explode(g.x,g.y);GR.splice(i,1)}}
@@ -449,13 +451,13 @@ function draw(){
  // dianas (marcadores)
  TARGETS.forEach(t=>{if(t.hp<=0)return;cx.fillStyle=t.hit>0?'#fff':'#b04030';cx.fillRect(t.x-10*PS,t.y,20*PS,34*PS);cx.fillStyle='#fff';cx.font='10px Arial';cx.textAlign='center';cx.fillText('DIANA',t.x,t.y-4)});
  // enemigos (Ocula, solo en casa)
- EN.forEach(e=>{const T=ET(e),n=enFrame(e),m=T.fr[n],im=(e.beige&&window.VIGIA?ENIMG2:ENIMG)[n];if(!im||!im.complete||!im.naturalWidth)return;const k=T.sc,W=Math.ceil(m.w*k*kk),H=Math.ceil(m.h*k*kk);
+ EN.forEach(e=>{const T=ET(e),n=enFrame(e),m=T.fr[n],im=(e.big?ENIMG3:(e.beige&&window.VIGIA?ENIMG2:ENIMG))[n];if(!im||!im.complete||!im.naturalWidth)return;const k=T.sc,W=Math.ceil(m.w*k*kk),H=Math.ceil(m.h*k*kk);
   if(ecv.width<W||ecv.height<H){ecv.width=Math.max(ecv.width,W);ecv.height=Math.max(ecv.height,H)}else ecx.clearRect(0,0,W,H);
   ecx.globalCompositeOperation='source-over';ecx.imageSmoothingQuality='high';ecx.drawImage(im,0,0,W,H);
   ecx.globalCompositeOperation='source-atop';ecx.fillStyle='rgba(26,92,70,.20)';ecx.fillRect(0,0,W,H);
   if(e.hit>0){ecx.fillStyle='rgba(255,255,255,'+(.7*e.hit/.12)+')';ecx.fillRect(0,0,W,H)}
   const g=ecx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(190,255,200,.08)');g.addColorStop(1,'rgba(0,20,10,.2)');ecx.fillStyle=g;ecx.fillRect(0,0,W,H);ecx.globalCompositeOperation='source-over';
-  cx.save();cx.globalAlpha=e.fade;cx.translate(e.x,e.y);cx.fillStyle='rgba(0,12,8,.3)';cx.beginPath();cx.ellipse(0,1,24,4,0,0,7);cx.fill();cx.scale(e.dir,1);cx.imageSmoothingQuality='high';cx.drawImage(ecv,0,0,W,H,-m.cx*k,-m.by*k,W/kk,H/kk);cx.restore()});
+  cx.save();cx.globalAlpha=e.fade;cx.translate(e.x,e.y);cx.fillStyle='rgba(0,12,8,.3)';cx.beginPath();cx.ellipse(0,1,e.big?52:24,e.big?7:4,0,0,7);cx.fill();cx.scale(e.dir,1);cx.imageSmoothingQuality='high';cx.drawImage(ecv,0,0,W,H,-m.cx*k,-m.by*k,W/kk,H/kk);cx.restore()});
  // jefe: el Bruto (mira siempre a la izquierda: hoja izquierda propia, no se voltea)
  if(BO&&BOSS.fade>0){const b=BOSS,mv=b.on&&b.x>b.minx+1&&b.mode!=='dead',n='b'+(b.mode==='dead'?0:(b.on?Math.floor(b.t*(mv?BFPS:BFPS*.5))%8:0)),m=BO.fr[n],im=BIMG[n];
   if(im&&im.complete&&im.naturalWidth){const k=BO.sc,W=Math.ceil(m.w*k*kk),H=Math.ceil(m.h*k*kk);
@@ -479,7 +481,8 @@ function draw(){
  // balas de plasma
  if(BU.length){cx.save();cx.globalCompositeOperation='lighter';cx.lineCap='round';BU.forEach(b=>{const tx=b.x-b.vx*.04,ty=b.y-(b.vy||0)*.04;cx.strokeStyle='rgba(40,120,255,.35)';cx.lineWidth=7;cx.beginPath();cx.moveTo(b.x,b.y);cx.lineTo(tx,ty);cx.stroke();cx.strokeStyle='rgba(120,200,255,.8)';cx.lineWidth=3.6;cx.beginPath();cx.moveTo(b.x,b.y);cx.lineTo(b.x-b.vx*.026,b.y-(b.vy||0)*.026);cx.stroke();cx.strokeStyle='#eaf8ff';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(b.x,b.y);cx.lineTo(b.x-b.vx*.016,b.y-(b.vy||0)*.016);cx.stroke()});cx.restore()}
  // primer plano oscuro, opaco (alfa normal)
- if(FGc&&Z.fg){cx.save();cx.setTransform(1,0,0,1,0,0);if(FGc._raw)cx.globalCompositeOperation='multiply';const off=cam*FGP,h=Math.round((GH+28)*RS),y=Math.round(-16*RS),w=FGc.width;      // la tira se repite en espejo
+ if(FGc&&Z.fg){cx.save();cx.setTransform(1,0,0,1,0,0);if(FGc._raw)cx.globalCompositeOperation='multiply';const off=cam*FGP;if(Z.base){const m=cam+VW/2,d=Math.min(1,Math.max(0,Math.min(m-Z.base[0],Z.base[1]-m)/300));cx.globalAlpha=1-.55*d}      // en la base las hojas se apartan para verla
+  const h=Math.round((GH+28)*RS),y=Math.round(-16*RS),w=FGc.width;      // la tira se repite en espejo
   for(let k=Math.floor(off/FGW);k*FGW<off+VW;k++){const dx=Math.round((k*FGW-off)*RS);cx.save();if(k&1){cx.translate(dx+w,0);cx.scale(-1,1);cx.drawImage(FGc,0,y,w,h)}else cx.drawImage(FGc,dx,y,w,h);cx.restore()}
   cx.restore()}
  // el soldado se vuelve a pintar encima del primer plano a media opacidad: nunca desaparece tras las hojas (v20, necesario para el jefe)
@@ -528,7 +531,7 @@ function draw(){
  drawHUD();
  cx.fillStyle='#ddd';cx.font='11px Arial';cx.textAlign='left';
  if(!document.body.classList.contains('touch')&&P.t<14){cx.globalAlpha=Math.min(.9,(14-P.t)/3);cx.fillText('◀▶/A D mover · ▼/S agachar + mantener fuego 2 s = plasma cargado · Espacio/Z salto · X/J fuego · C/Shift impulso · W/↑ apuntar arriba · ▼ en el aire abajo · H daño · R reiniciar · M sonido',10,GH-8);cx.globalAlpha=1}
- if(cartel>0&&!TR){cx.globalAlpha=Math.min(1,cartel,(3-cartel)*3);cx.fillStyle='#e8f0e0';cx.font='bold 18px Arial';cx.textAlign='center';cx.fillText(Z.name,VW/2,130);cx.fillRect(VW/2-40,140,80,1);cx.globalAlpha=1}
+ if(cartel>0&&!TR){cx.globalAlpha=Math.min(1,cartel,(3-cartel)*3);cx.fillStyle='#e8f0e0';cx.font='bold 18px Arial';cx.textAlign='center';cx.fillText(aviso,VW/2,130);cx.fillRect(VW/2-40,140,80,1);cx.globalAlpha=1}
  if(TR){cx.globalAlpha=Math.max(0,1-Math.abs(TR.t-.7)/.65);cx.fillStyle='#000';cx.fillRect(0,0,VW,GH);cx.globalAlpha=1}
  if(FIN){cx.globalAlpha=Math.min(.82,FIN*.6);cx.fillStyle='#000';cx.fillRect(0,0,VW,GH);cx.globalAlpha=Math.min(1,FIN);cx.fillStyle='#e8f0e0';cx.textAlign='center';cx.font='bold 28px Arial';cx.fillText('¡MISIÓN CUMPLIDA!',VW/2,GH/2-18);drawMedal(VW/2-34,GH/2+16,12);cx.fillStyle='#e8f0e0';cx.font='bold 18px Arial';cx.textAlign='left';cx.fillText(MEDALS.size+' / '+MEDTOT,VW/2-14,GH/2+23);cx.textAlign='center';cx.font='12px Arial';if(FIN>2.5)cx.fillText('Salta para volver a jugar',VW/2,GH/2+60);cx.globalAlpha=1}
  if(P.dead){cx.fillStyle='#000a';cx.fillRect(0,130,VW,80);cx.fillStyle='#fff';cx.font='bold 26px Arial';cx.textAlign='center';cx.fillText('MISIÓN FALLIDA',VW/2,172);cx.font='13px Arial';cx.fillText('Pulsa R o salta para reiniciar',VW/2,196)}

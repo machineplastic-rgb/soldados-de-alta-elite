@@ -10,26 +10,29 @@ const HIGH_COPAS=[[2290,228],[2330,208],[2360,200],[2440,204],[2500,200],[2540,1
 const SRC={b1:0,b2:1,b3:2,b4:3,copas:4,aldea:5,aldeaf:6,boca:7};
 function ly(p,x){if(x<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(x<=p[i][0]){const a=p[i-1],b=p[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return p[p.length-1][1]}
 
+const PLANO={base1:294,base2:298};          // tramos de la base: suelo llano
 function bosque(tramos,o){
  const n=tramos.length,terr=[],plats=[],bg=[],waters=[],X=(t,l)=>t*S+l;
  tramos.forEach((name,i)=>{
-  const flip=name[0]==='-',k=flip?name.slice(1):name,off=SRC[k]*S,lo=i?40:0,hi=i<n-1?S:W;
+  const flip=name[0]==='-',k=flip?name.slice(1):name,off=(SRC[k]||0)*S,lo=i?40:0,hi=i<n-1?S:W;
   bg.push({img:k,x:i*S,w:W,h:360,flip,fade:i?W-S:0});
   // trozo de terreno de este tramo (espejado si el tramo va al revés)
   const a=flip?W-hi:lo,b=flip?W-lo:hi;
   let pts=[[a,ly(TERR0,off+a)]].concat(TERR0.filter(q=>q[0]>off+a&&q[0]<off+b).map(q=>[q[0]-off,q[1]]),[[b,ly(TERR0,off+b)]]);
   if(flip)pts=pts.map(q=>[W-q[0],q[1]]).reverse();
+  if(PLANO[k])pts=[[lo,PLANO[k]],[hi,PLANO[k]]];
   pts.forEach(q=>terr.push([i*S+q[0],q[1]]));
   if(k==='b3')plats.push(HIGH_B3.map(q=>[q[0]-off+i*S,q[1]]));
   if(k==='copas')plats.push(HIGH_COPAS.map(q=>[q[0]-off+i*S,q[1]]));
   if(k==='b4')waters.push(i*S-off);       // desplazamiento de la cascada respecto a la original
  });
  const w=(n-1)*S+W,gy=x=>ly(terr,x);
- const enemies=o.enemies.map(([t,l,beige])=>({x:X(t,l),beige}));
+ const enemies=o.enemies.map(([t,l,beige,big])=>({x:X(t,l),beige,big}));
+ const bases=tramos.map((n,i)=>/base/.test(n)?i:-1).filter(i=>i>=0),base=bases.length?[X(bases[0],60),X(bases[bases.length-1],W)]:null;
  const items=o.items.map(([t,l,type,alto])=>{const x=X(t,l);let y=gy(x);
   if(alto)plats.forEach(p=>{if(x>=p[0][0]&&x<=p[p.length-1][0])y=ly(p,x)});      // sobre el tronco
   return {x,y,type}});
- return {name:o.name,w,h:360,terr,plats,bg,waters,enemies,items,fg:true,
+ return {name:o.name,w,h:360,terr,plats,bg,waters,enemies,items,fg:true,base,
   start:o.start,exit:o.exit(w,X),boss:o.boss?{x:o.boss(w,X)}:null};
 }
 
@@ -59,10 +62,14 @@ const cave=(function(){
 })();
 
 // ---------- zona 3: salida de la cueva, más bosque y el jefe otra vez ----------
-const Z3=bosque(['-boca','b4','b3','copas','aldeaf','aldea'],{
+const Z3=bosque(['-boca','b4','b3','b2','copas','base1','base2','-base1','aldeaf','aldea'],{
  name:'EL BOSQUE PROFUNDO',start:140,
- enemies:[[1,350,1],[2,150,1],[2,450,0],[3,330,0],[3,520,0],[4,150,0]],
- items:[[1,200,'ammo'],[2,300,'medal',1],[2,520,'medkit'],[3,300,'medal',1],[4,60,'ammo'],[4,250,'medkit'],[4,330,'ammo']],
+ // bosque, base abandonada (con el gigante en medio del patio) y camino al jefe
+ enemies:[[1,350,1],[2,150,1],[2,450,0],[3,250,1],[3,500,0],[4,200,0],[4,430,1],
+  [5,150,0],[5,330,1],[5,480,0],[6,120,0],[6,300,1],
+  [7,330,0,1],
+  [8,150,0],[8,300,1]],
+ items:[[1,200,'ammo'],[2,300,'medal',1],[3,100,'medkit'],[4,300,'medal',1],[4,480,'ammo'],[5,250,'medal'],[5,420,'medkit'],[6,200,'ammo'],[6,420,'medal'],[7,20,'ammo'],[7,80,'medkit'],[7,520,'medal'],[8,60,'ammo'],[8,380,'medkit'],[8,450,'ammo']],
  boss:(w)=>w-300,
  exit:(w)=>w-60});
 
